@@ -10,7 +10,7 @@
 > *(Insert your chat interface screenshot here)*
 
 > 📷 **介面演示截圖**
-> *<img width="1919" height="924" alt="image" src="https://github.com/user-attachments/assets/00bacd2b-8517-495c-9c32-56fb4a9df122" />
+> *<img width="1916" height="919" alt="image" src="https://github.com/user-attachments/assets/124c9e65-a3b2-4e10-a381-a034b9314c19" />
 *
 
 ---
@@ -99,3 +99,74 @@ First, rename the HTML file to `index.html`.
 
 ```cmd
 cd /d D:\caddy
+```
+
+4. Start the static file server:
+
+4. 啟動 Caddy 檔案伺服器：
+
+```cmd
+caddy file-server --listen :1967 --root D:\caddy
+```
+
+5. Open `http://localhost:1967` or `http://127.0.0.1:1967` in your browser (or use your machine's LAN IP such as `http://192.168.13.101:1967` from other devices on the same network).
+
+5. 打開瀏覽器訪問 `http://localhost:1967` 或 `http://127.0.0.1:1967`（若同區網其他裝置連線，可改用主機區域網路 IP，例如 `http://192.168.13.101:1967`）。
+
+---
+
+## HTML Configuration & Parameter Reference
+
+## HTML 設定（Config）改動與參數說明
+
+Before publishing to GitHub or deploying to another machine, review these settings in `index.html`:
+
+發布到 GitHub 或部署到不同環境前，建議在 `index.html` 檢查以下位置：
+
+1. **Page Title:** Edit `<title>Chat Workbench - qwen3-coder-next</title>` inside `<head>` to customize the browser tab name.
+
+1. **網頁標題：** 修改 `<head>` 內的 `<title>Chat Workbench - qwen3-coder-next</title>` 為你想要的瀏覽器分頁名稱。
+
+2. **Default Endpoint, Model & Character Limits:** Adjust the constants at the top of `<script>` so first-time visitors connect to your preferred server and model.
+
+2. **預設端點、模型與字元門檻：** 修改 `<script>` 開頭的常數，讓新訪客第一次開啟時就連到你的預設伺服器與模型。
+
+3. **Browser Storage Key (`STORAGE_KEY`):** Change `STORAGE_KEY` if you host multiple variants on the same origin or want to reset cached conversations.
+
+3. **本機儲存鍵名（`STORAGE_KEY`）：** 若同網域有多個版本或想重置舊快取，可修改 `STORAGE_KEY` 字串。
+
+### Core Parameters Explained
+
+### 核心參數名稱與用途一覽
+
+| Parameter / Tag | Default Value | Description |
+| :--- | :--- | :--- |
+| `<title>` | `Chat Workbench - qwen3-coder-next` | Sets the webpage title displayed in the browser tab. |
+| `STORAGE_KEY` | `"chatgpt_blue_workbench_80b_v6"` | Key used in `localStorage` to persist chat history, language, wide-mode state, and endpoint settings. |
+| `DEFAULT_API` | `"http://192.168.13.101:1234/v1"` | Default OpenAI-compatible API base URL (`/chat/completions` is appended on request). |
+| `DEFAULT_MODEL` | `"qwen3-coder-next"` | Default model identifier sent in API requests; editable anytime via the **Settings** menu. |
+| `DEFAULT_TEMPERATURE` | `1.0` | Sampling temperature passed to the inference server to control response randomness. |
+| `DEFAULT_TOP_P` | `0.95` | Nucleus sampling (`top_p`) probability threshold passed in the request payload. |
+| `PASTE_TO_TXT_THRESHOLD` | `4000` | Character count threshold above which pasted plain text automatically turns into a temporary `.txt` attachment. |
+| `MAX_FILE_BYTES` | `100 * 1024 * 1024` | Maximum allowed file size per uploaded or auto-converted attachment (100 MB). |
+| `MAX_HISTORY_MESSAGES` | `8` | Maximum number of recent conversation messages included in each API request. |
+| `MAX_SINGLE_MSG_CHARS` | `24000` | Character cap per historical message or single attachment before truncation notice is added. |
+| `MAX_FINAL_PROMPT_CHARS` | `80000` | Combined character cap for the user prompt and all attachments in a single request to prevent context overflow. |
+| `DOWNLOADABLE_EXT_MAP` | Map of `csv`, `json`, `html`, etc. | Maps fenced code block language tags to file extensions eligible for one-click download. |
+| `I18N[lang].systemPrompt` | English / Traditional Chinese prompts | Hidden system instruction applied per UI language to enforce the model's response language and code fencing format. |
+
+| 參數 / 位置 | 預設值範例 | 作用說明 |
+| :--- | :--- | :--- |
+| `<title>` | `Chat Workbench - qwen3-coder-next` | 設定瀏覽器分頁顯示的網頁名稱。 |
+| `STORAGE_KEY` | `"chatgpt_blue_workbench_80b_v6"` | `localStorage` 儲存鍵名，用於保存對話紀錄、語言、寬屏與設定，更改名稱可隔離不同專案或重置快取。 |
+| `DEFAULT_API` | `"http://192.168.13.101:1234/v1"` | 預設的 OpenAI 相容 API 基礎網址，送出時會接上 `/chat/completions`。 |
+| `DEFAULT_MODEL` | `"qwen3-coder-next"` | 預設使用的模型識別名稱，可於右上角「設定」即時替換。 |
+| `DEFAULT_TEMPERATURE` | `1.0` | 傳送給推論端點的取樣溫度（`temperature`），控制回覆創意度與隨機性。 |
+| `DEFAULT_TOP_P` | `0.95` | 傳送給推論端點的核取樣參數（`top_p`），控制候選詞彙累積機率門檻。 |
+| `PASTE_TO_TXT_THRESHOLD` | `4000` | 在輸入框貼上純文字時的字元門檻，達到或超過此字數會自動轉為暫存 `.txt` 附件。 |
+| `MAX_FILE_BYTES` | `100 * 1024 * 1024` | 單一附件或轉存文字檔的大小上限（目前為 100MB）。 |
+| `MAX_HISTORY_MESSAGES` | `8` | 每次請求最多帶入最近幾則歷史對話訊息，用來平衡上下文長度與記憶能力。 |
+| `MAX_SINGLE_MSG_CHARS` | `24000` | 單則歷史訊息或單一附件允許保留的最大字元數，超出會附帶截斷提示。 |
+| `MAX_FINAL_PROMPT_CHARS` | `80000` | 本次送出的提示詞與所有附件合併後的總字元上限，避免超過模型 Context Length。 |
+| `DOWNLOADABLE_EXT_MAP` | `csv`、`json`、`html` 等對應表 | 決定程式碼區塊語言標記對應的下載副檔名，可在此新增或調整可一鍵下載的格式。 |
+| `I18N[lang].systemPrompt` | 繁中 / 英文工程師提示詞 | 切換語言時套用的隱藏系統提示詞，用來指定模型輸出的語言與程式碼格式要求。 |
