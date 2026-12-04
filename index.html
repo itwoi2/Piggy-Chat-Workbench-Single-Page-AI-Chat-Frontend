@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Workbench - qwen3-coder-next</title>
+  <style>
+    :root {
+      --bg-main: #ffffff;
+      --bg-subtle: #f9fafb;
+      --sidebar-bg: #f9fafb;
+      --sidebar-hover: #eceef2;
+      --sidebar-active: #e0ecff;
+      --sidebar-active-text: #0b4fd6;
+      --text-primary: #0d0d0d;
+      --text-secondary: #5e636e;
+      --border-light: #e5e7eb;
+      --border-input: #d1d5db;
+      --blue-primary: #0f62fe;
+      --blue-hover: #0353e9;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --user-bubble: #eff6ff;
+      --ai-bubble: #ffffff;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --code-bg: #0f172a;
+      --code-header: #1e293b;
+      --code-gutter: #0b1120;
+      --code-border: #334155;
+      --code-text: #f8fafc;
+      --shadow-composer: 0 4px 16px rgba(15, 23, 42, 0.05);
+      --shadow-popover: 0 8px 24px rgba(15, 23, 42, 0.1);
+      --shadow-scroll-fab: 0 4px 14px rgba(15, 23, 42, 0.14);
+      --content-max-width: 780px;
+    }
+
+    body.wide-mode {
+      --content-max-width: 96%;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.32);
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .sidebar-backdrop.open {
+      display: block;
+      opacity: 1;
+    }
+
+    .sidebar {
+      width: 268px;
+      background: var(--sidebar-bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border-light);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 30;
+    }
+
+    .sidebar-top {
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border-input);
+      background: #ffffff;
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: #9ca3af;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-new {
+      width: 100%;
+      background: var(--blue-primary);
+      border-color: var(--blue-primary);
+      color: #ffffff;
+      font-weight: 600;
+      padding: 8px 14px;
+    }
+
+    .btn-new:hover:not(:disabled) {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn-primary {
+      background: var(--blue-primary);
+      border-color: var(--blue-primary);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn-stop {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--danger-hover);
+      border-color: var(--danger-hover);
+    }
+
+    .btn-active-toggle {
+      background: var(--blue-soft);
+      border-color: var(--blue-primary);
+      color: var(--blue-primary);
+      font-weight: 600;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 7px;
+    }
+
+    .btn-menu {
+      display: none;
+      padding: 6px 10px;
+      font-size: 1rem;
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 3px 6px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .conv-item:hover .btn-danger-ghost,
+    .conv-item.active .btn-danger-ghost {
+      opacity: 1;
+    }
+
+    .btn-danger-ghost:hover {
+      color: var(--danger);
+      background: #fee2e2;
+    }
+
+    .conv-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .conv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .conv-item:hover {
+      background: var(--sidebar-hover);
+    }
+
+    .conv-item.active {
+      background: var(--sidebar-active);
+      color: var(--sidebar-active-text);
+      font-weight: 600;
+    }
+
+    .conv-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar-footer {
+      padding: 11px 14px;
+      border-top: 1px solid var(--border-light);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      word-break: break-all;
+      background: var(--bg-subtle);
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg-main);
+      position: relative;
+    }
+
+    .topbar {
+      background: rgba(255, 255, 255, 0.92);
+      border-bottom: 1px solid var(--border-light);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 15;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .conv-heading {
+      margin: 0 4px 0 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .settings-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 320px;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow-popover);
+      z-index: 40;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-popover.open {
+      display: flex;
+      animation: msgFadeIn 0.16s ease both;
+    }
+
+    .settings-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .settings-field label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .settings-field input,
+    .settings-field select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-input);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      background: #ffffff;
+      color: var(--text-primary);
+      transition: border-color 0.15s ease;
+    }
+
+    .settings-field input:focus,
+    .settings-field select:focus {
+      outline: none;
+      border-color: var(--blue-primary);
+    }
+
+    .chat-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .chat-stage::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 28px;
+      background: linear-gradient(to top, rgba(255, 255, 255, 0.96) 15%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Gemini 風格向下跳底圓形按鈕 */
+    .scroll-bottom-btn {
+      position: absolute;
+      right: 24px;
+      bottom: 18px;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-scroll-fab);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      font-weight: 600;
+      z-index: 10;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .scroll-bottom-btn.visible {
+      display: inline-flex;
+      animation: msgFadeIn 0.16s ease both;
+    }
+
+    .scroll-bottom-btn:hover {
+      background: var(--blue-soft);
+      border-color: var(--blue-primary);
+      color: var(--blue-primary);
+      transform: translateY(-1px);
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--text-secondary);
+      max-width: 520px;
+      padding: 32px 24px;
+      border-radius: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      line-height: 1.65;
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px;
+      color: var(--text-primary);
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    @keyframes msgFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .msg {
+      max-width: var(--content-max-width);
+      width: 100%;
+      margin: 0 auto;
+      border-radius: 14px;
+      padding: 14px 18px;
+      border: 1px solid var(--border-light);
+      animation: msgFadeIn 0.2s ease both;
+      transition: max-width 0.25s ease, border-color 0.18s ease;
+    }
+
+    .msg.user {
+      background: var(--user-bubble);
+      border-color: var(--blue-border);
+    }
+
+    .msg.assistant {
+      background: var(--ai-bubble);
+      border-color: var(--border-light);
+    }
+
+    .msg-role {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--blue-primary);
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .msg.assistant .msg-role {
+      color: var(--text-secondary);
+    }
+
+    .prose-block {
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.72;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      margin: 8px 0;
+    }
+
+    .prose-block:first-child { margin-top: 0; }
+    .prose-block:last-child { margin-bottom: 0; }
+
+    .typing-cursor::after {
+      content: "▍";
+      display: inline-block;
+      margin-left: 2px;
+      color: var(--blue-primary);
+      animation: blinkCursor 0.85s steps(1, end) infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.87em;
+      background: var(--blue-soft);
+      color: var(--blue-hover);
+      border: 1px solid var(--blue-border);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .code-window {
+      margin: 12px 0;
+      border: 1px solid var(--code-border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--code-bg);
+    }
+
+    .code-window-bar {
+      background: var(--code-header);
+      border-bottom: 1px solid var(--code-border);
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .code-window-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .code-window-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .code-lang {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.16);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .copy-code-btn,
+    .download-code-btn {
+      background: transparent;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .copy-code-btn:hover,
+    .download-code-btn:hover {
+      background: rgba(59, 130, 246, 0.25);
+      border-color: rgba(147, 197, 253, 0.65);
+    }
+
+    .download-code-btn {
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    .code-body-grid {
+      display: flex;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.87rem;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+
+    .code-lines {
+      user-select: none;
+      text-align: right;
+      padding: 12px 10px 12px 12px;
+      background: var(--code-gutter);
+      color: #64748b;
+      border-right: 1px solid rgba(148, 163, 184, 0.15);
+      flex-shrink: 0;
+    }
+
+    .code-lines span {
+      display: block;
+    }
+
+    .code-window pre {
+      margin: 0;
+      padding: 12px 16px;
+      flex: 1;
+      overflow-x: visible;
+      color: var(--code-text);
+    }
+
+    .code-window code {
+      font-family: inherit;
+      white-space: pre;
+    }
+
+    .msg-attachments {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .att-chip {
+      font-size: 0.78rem;
+      background: #ffffff;
+      border: 1px solid var(--blue-border);
+      color: var(--blue-hover);
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+
+    .composer-wrap {
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.98) 28%);
+      padding: 4px 18px 16px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .composer-inner {
+      max-width: var(--content-max-width);
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid var(--border-input);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-composer);
+      transition: max-width 0.25s ease, border-color 0.15s ease;
+    }
+
+    .composer-inner:focus-within {
+      border-color: var(--blue-primary);
+    }
+
+    .staged-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .staged-files:empty {
+      display: none;
+    }
+
+    .staged-file {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      color: var(--blue-hover);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.8rem;
+    }
+
+    .staged-file button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: var(--danger);
+      font-weight: bold;
+      padding: 0 2px;
+    }
+
+    .composer-box {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    textarea {
+      flex: 1;
+      resize: vertical;
+      min-height: 68px;
+      max-height: 220px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      line-height: 1.5;
+      background: transparent;
+      color: var(--text-primary);
+    }
+
+    textarea:focus {
+      outline: none;
+      box-shadow: none;
+    }
+
+    .composer-actions {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 6px;
+      flex-shrink: 0;
+      min-width: 96px;
+    }
+
+    .composer-actions .btn {
+      width: 100%;
+    }
+
+    .hint {
+      max-width: var(--content-max-width);
+      margin: 7px auto 0;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      transition: max-width 0.25s ease;
+    }
+
+    .status-badge {
+      font-weight: 600;
+      color: var(--blue-primary);
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    @media (max-width: 768px) {
+      .btn-menu {
+        display: inline-flex;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .topbar {
+        padding: 10px 12px;
+      }
+
+      .messages {
+        padding: 16px 12px 32px;
+      }
+
+      .scroll-bottom-btn {
+        right: 16px;
+        bottom: 14px;
+      }
+
+      .composer-wrap {
+        padding: 4px 12px 14px;
+      }
+
+      .composer-box {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .composer-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+        min-width: 0;
+      }
+
+      .composer-actions .btn {
+        width: auto;
+      }
+
+      .settings-popover {
+        width: min(320px, calc(100vw - 24px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-top">
+      <button id="newConvBtn" class="btn btn-new" type="button">+ 新增聊天</button>
+    </div>
+    <div id="convList" class="conv-list"></div>
+    <div class="sidebar-footer">
+      <span id="storageNote">記錄儲存於本機瀏覽器</span><br />
+      <span id="endpointPrefix">端點：</span><span id="endpointLabel">EditYourIPinHere</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="menuBtn" class="btn btn-sm btn-menu" type="button" aria-label="Toggle Sidebar">☰</button>
+        <h1 id="convTitle" class="conv-heading">新對話</h1>
+        <button id="renameBtn" class="btn btn-sm" type="button">重新命名</button>
+        <button id="copyAllBtn" class="btn btn-sm" type="button">複製全部對話</button>
+        <button id="wideModeBtn" class="btn btn-sm" type="button">寬屏模式</button>
+      </div>
+      <div class="topbar-controls">
+        <button id="clearMsgBtn" class="btn btn-sm" type="button">清空本對話</button>
+        <button id="settingsBtn" class="btn btn-sm" type="button" aria-expanded="false">設定 ▾</button>
+
+        <div id="settingsPopover" class="settings-popover" role="dialog" aria-label="Settings">
+          <div class="settings-field">
+            <label id="langLabel" for="langSelect">語言</label>
+            <select id="langSelect">
+              <option value="zh-Hant">繁體中文</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="settings-field">
+            <label id="modelLabel" for="modelInput">模型</label>
+            <input id="modelInput" type="text" value="qwen3-coder-next" />
+          </div>
+          <div class="settings-field">
+            <label id="apiLabel" for="apiInput">API 位址</label>
+            <input id="apiInput" type="text" value="EditYourIPinHere" />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="chat-stage">
+      <section id="messages" class="messages"></section>
+      <button id="scrollBottomBtn" class="scroll-bottom-btn" type="button" title="跳至最下方" aria-label="Scroll to bottom">↓</button>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer-inner">
+        <div id="stagedFiles" class="staged-files"></div>
+        <div class="composer-box">
+          <textarea id="promptInput" placeholder="輸入問題、貼上程式碼，或附上檔案後按 Enter 送出（Shift + Enter 換行）..."></textarea>
+          <div class="composer-actions">
+            <input id="fileInput" type="file" multiple style="display: none;" />
+            <button id="attachBtn" class="btn btn-sm" type="button">上傳附件</button>
+            <button id="sendBtn" class="btn btn-primary btn-sm" type="button">送出</button>
+            <button id="stopBtn" class="btn btn-stop btn-sm" type="button" style="display: none;">停止輸出</button>
+          </div>
+        </div>
+      </div>
+      <div class="hint">
+        <span id="hintText">貼上大量文字自動轉為 .txt 暫存附件；單檔上限 100MB，可調整最大字元數</span>
+        <span id="statusText" class="status-badge">已就緒</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "chatgpt_blue_workbench_80b_v6";
+    const DEFAULT_API = "EditYourIPinHere";
+    const DEFAULT_MODEL = "qwen3-coder-next";
+    const DEFAULT_TEMPERATURE = 1.0;
+    const DEFAULT_TOP_P = 0.95;
+
+    // ===== 長文與附件長度設定（可依需求調整） =====
+    const PASTE_TO_TXT_THRESHOLD = 4000;        // 貼上超過此字數，自動轉為暫存 .txt 附件
+    const MAX_FILE_BYTES = 100 * 1024 * 1024;   // 單檔上傳上限：100MB
+    const MAX_HISTORY_MESSAGES = 8;             // 帶入最近幾則歷史訊息
+    const MAX_SINGLE_MSG_CHARS = 24000;         // 單則歷史訊息或單一附件最大字元數
+    const MAX_FINAL_PROMPT_CHARS = 80000;       // 本次送出提示詞與附件總最大字元數
+
+    // 支援一鍵下載的資料/文件語言對應副檔名
+    const DOWNLOADABLE_EXT_MAP = {
+      csv: "csv",
+      tsv: "tsv",
+      json: "json",
+      xml: "xml",
+      yaml: "yaml",
+      yml: "yml",
+      toml: "toml",
+      sql: "sql",
+      md: "md",
+      markdown: "md",
+      txt: "txt",
+      text: "txt",
+      html: "html",
+      htm: "html",
+      svg: "svg"
+    };
+
+    const I18N = {
+      "zh-Hant": {
+        htmlLang: "zh-Hant",
+        newChat: "+ 新增聊天",
+        defaultConvTitle: "新對話",
+        storageNote: "記錄儲存於本機瀏覽器",
+        endpointPrefix: "端點：",
+        rename: "重新命名",
+        renamePrompt: "輸入新的對話名稱：",
+        copyAll: "複製全部對話",
+        copiedAll: "已複製全部",
+        wideMode: "寬屏模式",
+        standardWidthMode: "標準寬度",
+        settingsBtn: "設定 ▾",
+        scrollBottomTitle: "跳至最下方",
+        noMessagesToCopy: "目前沒有可複製的對話內容。",
+        copyFailed: "複製失敗，請確認瀏覽器剪貼簿權限。",
+        langLabel: "語言",
+        modelLabel: "模型",
+        apiLabel: "API 位址",
+        clearConv: "清空本對話",
+        clearConvConfirm: "確定要清空目前這個對話的所有訊息嗎？",
+        draftConfirm: "目前輸入框或附件區仍有未送出的內容，確定要新增聊天嗎？",
+        promptPlaceholder: "輸入問題、貼上程式碼，或附上檔案後按 Enter 送出（Shift + Enter 換行）...",
+        attach: "上傳附件",
+        send: "送出",
+        stop: "停止輸出",
+        emptyInputTip: "請先輸入訊息或上傳附件",
+        hintText: "貼上大量文字自動轉為 .txt 暫存附件；單檔上限 100MB，可調整最大字元數",
+        emptyDescPrefix: "輸入問題或上傳附件開始對話。模型：",
+        userRole: "你",
+        aiRole: "AI",
+        deleteConvTitle: "刪除對話",
+        removeFileTitle: "移除附件",
+        pastedTxtPrefix: "pasted-text",
+        pastedDraftNote: (name, chars) => `已將貼上的大量文字（${chars} 字元）建立為暫存檔案 ${name}，請在此補充說明需求：`,
+        fileTooLarge: (name) => `檔案「${name}」超過 100MB 上限，已略過。`,
+        fileReadError: (name) => `無法讀取「${name}」。`,
+        attachmentFallback: "(已上傳附件)",
+        attachmentPrompt: "請分析以下附件內容：",
+        truncatedNotice: (limit) => `\n\n[已截斷超出 ${limit} 字元的內容]`,
+        copyCode: "複製",
+        copiedCode: "已複製",
+        copyCodeFailed: "複製失敗",
+        downloadFile: "下載",
+        downloadedFile: "已下載",
+        statusReady: "已就緒",
+        statusConnecting: "連線中...",
+        statusGenerating: "正在生成...",
+        statusStopped: "已停止",
+        statusDone: "完成",
+        statusError: "連線失敗",
+        stoppedTag: "\n\n（已停止輸出）",
+        httpError: (status, msg) => `HTTP ${status} - ${msg || "伺服器錯誤"}`,
+        systemPrompt: "你是資深軟體工程師，請用繁體中文輸出所有說明與回應，提供精準、清晰、可執行的程式碼與說明。程式碼請務必使用 ```語言 名稱 包裝。"
+      },
+      "en": {
+        htmlLang: "en",
+        newChat: "+ New Chat",
+        defaultConvTitle: "New Chat",
+        storageNote: "Saved locally in browser",
+        endpointPrefix: "Endpoint: ",
+        rename: "Rename",
+        renamePrompt: "Enter a new conversation title:",
+        copyAll: "Copy All",
+        copiedAll: "Copied All",
+        wideMode: "Wide Mode",
+        standardWidthMode: "Standard Width",
+        settingsBtn: "Settings ▾",
+        scrollBottomTitle: "Scroll to bottom",
+        noMessagesToCopy: "No messages to copy in this conversation.",
+        copyFailed: "Copy failed. Please check clipboard permissions.",
+        langLabel: "Language",
+        modelLabel: "Model",
+        apiLabel: "API URL",
+        clearConv: "Clear Chat",
+        clearConvConfirm: "Are you sure you want to clear all messages in this chat?",
+        draftConfirm: "You have unsent text or attachments. Start a new chat anyway?",
+        promptPlaceholder: "Ask a question, paste code, or attach files and press Enter (Shift + Enter for newline)...",
+        attach: "Attach File",
+        send: "Send",
+        stop: "Stop",
+        emptyInputTip: "Please enter a prompt or attach a file first",
+        hintText: "Long pastes auto-convert to temporary .txt files; 100MB file cap & configurable char limits",
+        emptyDescPrefix: "Enter a prompt or attach files to start. Model: ",
+        userRole: "You",
+        aiRole: "AI",
+        deleteConvTitle: "Delete chat",
+        removeFileTitle: "Remove file",
+        pastedTxtPrefix: "pasted-text",
+        pastedDraftNote: (name, chars) => `Converted pasted text (${chars} chars) into temporary file ${name}. Add your instructions below:`,
+        fileTooLarge: (name) => `"${name}" exceeds the 100MB limit and was skipped.`,
+        fileReadError: (name) => `Unable to read "${name}".`,
+        attachmentFallback: "(Attachment uploaded)",
+        attachmentPrompt: "Please analyze the attached content:",
+        truncatedNotice: (limit) => `\n\n[Trimmed content beyond ${limit} chars]`,
+        copyCode: "Copy",
+        copiedCode: "Copied",
+        copyCodeFailed: "Failed",
+        downloadFile: "Download",
+        downloadedFile: "Downloaded",
+        statusReady: "Ready",
+        statusConnecting: "Connecting...",
+        statusGenerating: "Generating...",
+        statusStopped: "Stopped",
+        statusDone: "Done",
+        statusError: "Connection Failed",
+        stoppedTag: "\n\n(Generation stopped)",
+        httpError: (status, msg) => `HTTP ${status} - ${msg || "Server error"}`,
+        systemPrompt: "You are a senior software engineer. Output all explanations and responses in English, providing accurate, clear, and runnable code and explanations. Always wrap code blocks using ```language."
+      }
+    };
+
+    const sidebarEl = document.getElementById("sidebar");
+    const sidebarBackdropEl = document.getElementById("sidebarBackdrop");
+    const menuBtn = document.getElementById("menuBtn");
+    const convListEl = document.getElementById("convList");
+    const convTitleEl = document.getElementById("convTitle");
+    const messagesEl = document.getElementById("messages");
+    const scrollBottomBtn = document.getElementById("scrollBottomBtn");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const newConvBtn = document.getElementById("newConvBtn");
+    const renameBtn = document.getElementById("renameBtn");
+    const copyAllBtn = document.getElementById("copyAllBtn");
+    const wideModeBtn = document.getElementById("wideModeBtn");
+    const clearMsgBtn = document.getElementById("clearMsgBtn");
+    const settingsBtn = document.getElementById("settingsBtn");
+    const settingsPopover = document.getElementById("settingsPopover");
+    const attachBtn = document.getElementById("attachBtn");
+    const fileInput = document.getElementById("fileInput");
+    const stagedFilesEl = document.getElementById("stagedFiles");
+    const langSelect = document.getElementById("langSelect");
+    const langLabel = document.getElementById("langLabel");
+    const modelInput = document.getElementById("modelInput");
+    const modelLabel = document.getElementById("modelLabel");
+    const apiInput = document.getElementById("apiInput");
+    const apiLabel = document.getElementById("apiLabel");
+    const endpointLabel = document.getElementById("endpointLabel");
+    const endpointPrefix = document.getElementById("endpointPrefix");
+    const storageNote = document.getElementById("storageNote");
+    const hintText = document.getElementById("hintText");
+    const statusText = document.getElementById("statusText");
+
+    let state = loadState();
+    let stagedAttachments = [];
+    let pasteCounter = 1;
+    let downloadCounter = 1;
+    let isGenerating = false;
+    let currentAbortController = null;
+    let currentStatusKey = "statusReady";
+
+    function t() {
+      return I18N[state.lang] || I18N["zh-Hant"];
+    }
+
+    function setStatus(key) {
+      currentStatusKey = key;
+      statusText.textContent = t()[key] || t().statusReady;
+    }
+
+    function isNearBottom(el, threshold = 48) {
+      return el.scrollHeight - el.clientHeight - el.scrollTop <= threshold;
+    }
+
+    function updateScrollBottomButton() {
+      const hasOverflow = messagesEl.scrollHeight > messagesEl.clientHeight + 16;
+      const showBtn = hasOverflow && !isNearBottom(messagesEl, 48);
+      scrollBottomBtn.classList.toggle("visible", showBtn);
+    }
+
+    function scrollToBottomSmooth() {
+      messagesEl.scrollTo({
+        top: messagesEl.scrollHeight,
+        behavior: "smooth"
+      });
+    }
+
+    function openSidebar(open) {
+      sidebarEl.classList.toggle("open", open);
+      sidebarBackdropEl.classList.toggle("open", open);
+    }
+
+    function setSettingsPopoverOpen(open) {
+      settingsPopover.classList.toggle("open", open);
+      settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      settingsBtn.classList.toggle("btn-active-toggle", open);
+    }
+
+    function applyWideModeUI() {
+      const isWide = Boolean(state.wideMode);
+      document.body.classList.toggle("wide-mode", isWide);
+      wideModeBtn.classList.toggle("btn-active-toggle", isWide);
+      wideModeBtn.textContent = isWide ? t().standardWidthMode : t().wideMode;
+    }
+
+    function setGeneratingUI(generating) {
+      isGenerating = generating;
+      sendBtn.style.display = generating ? "none" : "inline-flex";
+      sendBtn.disabled = generating;
+      stopBtn.style.display = generating ? "inline-flex" : "none";
+      stopBtn.disabled = !generating;
+    }
+
+    function createConversation(title = null) {
+      const resolvedTitle = title || t().defaultConvTitle;
+      return {
+        id: "conv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        title: resolvedTitle,
+        systemPrompt: t().systemPrompt,
+        messages: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.conversations) && parsed.conversations.length > 0) {
+            const lang = parsed.lang === "en" ? "en" : "zh-Hant";
+            return {
+              lang,
+              wideMode: Boolean(parsed.wideMode),
+              apiBase: parsed.apiBase || DEFAULT_API,
+              model: parsed.model || DEFAULT_MODEL,
+              activeId: parsed.activeId || parsed.conversations[0].id,
+              conversations: parsed.conversations
+            };
+          }
+        }
+      } catch (_) {}
+      const first = {
+        id: "conv_" + Date.now() + "_init",
+        title: "新對話",
+        systemPrompt: I18N["zh-Hant"].systemPrompt,
+        messages: []
+      };
+      return {
+        lang: "zh-Hant",
+        wideMode: false,
+        apiBase: DEFAULT_API,
+        model: DEFAULT_MODEL,
+        activeId: first.id,
+        conversations: [first]
+      };
+    }
+
+    function saveState() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function getActiveConv() {
+      return state.conversations.find(c => c.id === state.activeId) || state.conversations[0];
+    }
+
+    function applyLanguageUI() {
+      const dict = t();
+      document.documentElement.lang = dict.htmlLang;
+      langSelect.value = state.lang;
+      newConvBtn.textContent = dict.newChat;
+      storageNote.textContent = dict.storageNote;
+      endpointPrefix.textContent = dict.endpointPrefix;
+      renameBtn.textContent = dict.rename;
+      copyAllBtn.textContent = dict.copyAll;
+      settingsBtn.textContent = dict.settingsBtn;
+      scrollBottomBtn.title = dict.scrollBottomTitle;
+      langLabel.textContent = dict.langLabel;
+      modelLabel.textContent = dict.modelLabel;
+      apiLabel.textContent = dict.apiLabel;
+      clearMsgBtn.textContent = dict.clearConv;
+      promptInput.placeholder = dict.promptPlaceholder;
+      attachBtn.textContent = dict.attach;
+      sendBtn.textContent = dict.send;
+      stopBtn.textContent = dict.stop;
+      hintText.textContent = dict.hintText;
+      applyWideModeUI();
+      setStatus(currentStatusKey);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatInlineCode(text) {
+      const escaped = escapeHtml(text);
+      return escaped.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+    }
+
+    function preprocessSyntaxHighlight(codeText, lang) {
+      void lang;
+      return escapeHtml(codeText);
+    }
+
+    function getDownloadExtension(lang) {
+      const normalized = String(lang || "").toLowerCase().trim();
+      return DOWNLOADABLE_EXT_MAP[normalized] || null;
+    }
+
+    function triggerTextDownload(content, ext) {
+      const fileName = `output-${downloadCounter++}.${ext}`;
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function parseSegments(rawText) {
+      const segments = [];
+      const lines = String(rawText || "").split("\n");
+      let inFence = false;
+      let fenceChar = "";
+      let fenceLen = 0;
+      let fenceLang = "code";
+      let textBuf = [];
+      let codeBuf = [];
+
+      const flushText = () => {
+        if (textBuf.length > 0) {
+          segments.push({ type: "text", content: textBuf.join("\n") });
+          textBuf = [];
+        }
+      };
+
+      const flushCode = () => {
+        segments.push({
+          type: "code",
+          lang: fenceLang || "code",
+          content: codeBuf.join("\n").replace(/\n$/, "")
+        });
+        codeBuf = [];
+      };
+
+      for (const line of lines) {
+        const cleanLine = line.replace(/\r$/, "");
+        const openMatch = cleanLine.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+        const closeMatch = cleanLine.match(/^ {0,3}(`{3,}|~{3,})\s*$/);
+
+        if (!inFence) {
+          if (openMatch) {
+            flushText();
+            inFence = true;
+            fenceChar = openMatch[1][0];
+            fenceLen = openMatch[1].length;
+            const info = (openMatch[2] || "").trim().split(/\s+/)[0];
+            fenceLang = (info || "code").replace(/[^a-zA-Z0-9_+-]/g, "") || "code";
+          } else {
+            textBuf.push(cleanLine);
+          }
+        } else {
+          if (
+            closeMatch &&
+            closeMatch[1][0] === fenceChar &&
+            closeMatch[1].length >= fenceLen
+          ) {
+            flushCode();
+            inFence = false;
+            fenceChar = "";
+            fenceLen = 0;
+            fenceLang = "code";
+          } else {
+            codeBuf.push(cleanLine);
+          }
+        }
+      }
+
+      if (inFence) {
+        flushCode();
+      } else {
+        flushText();
+      }
+
+      return segments;
+    }
+
+    function renderMessageBody(container, rawText, options = {}) {
+      const { plainText = false, showCursor = false } = options;
+      const dict = t();
+      container.innerHTML = "";
+
+      if (plainText) {
+        const div = document.createElement("div");
+        div.className = "prose-block" + (showCursor ? " typing-cursor" : "");
+        div.textContent = rawText || "";
+        container.appendChild(div);
+        return;
+      }
+
+      const segments = parseSegments(rawText);
+      segments.forEach((seg, segIdx) => {
+        const isLastSegment = segIdx === segments.length - 1;
+        if (seg.type === "text") {
+          if (!seg.content.trim() && !showCursor) return;
+          const p = document.createElement("div");
+          p.className = "prose-block" + (showCursor && isLastSegment ? " typing-cursor" : "");
+          p.innerHTML = formatInlineCode(seg.content);
+          container.appendChild(p);
+        } else {
+          const win = document.createElement("div");
+          win.className = "code-window";
+          win.dataset.lang = seg.lang;
+
+          const bar = document.createElement("div");
+          bar.className = "code-window-bar";
+
+          const left = document.createElement("div");
+          left.className = "code-window-left";
+
+          const langSpan = document.createElement("span");
+          langSpan.className = "code-lang";
+          langSpan.textContent = seg.lang;
+
+          const actions = document.createElement("div");
+          actions.className = "code-window-actions";
+
+          const dlExt = getDownloadExtension(seg.lang);
+          if (dlExt) {
+            const dlBtn = document.createElement("button");
+            dlBtn.type = "button";
+            dlBtn.className = "download-code-btn";
+            dlBtn.textContent = `${dict.downloadFile} .${dlExt}`;
+            dlBtn.addEventListener("click", () => {
+              triggerTextDownload(seg.content, dlExt);
+              dlBtn.textContent = t().downloadedFile;
+              setTimeout(() => { dlBtn.textContent = `${t().downloadFile} .${dlExt}`; }, 1500);
+            });
+            actions.appendChild(dlBtn);
+          }
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "copy-code-btn";
+          copyBtn.textContent = dict.copyCode;
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(seg.content);
+              copyBtn.textContent = t().copiedCode;
+              setTimeout(() => { copyBtn.textContent = t().copyCode; }, 1500);
+            } catch (_) {
+              copyBtn.textContent = t().copyCodeFailed;
+              setTimeout(() => { copyBtn.textContent = t().copyCode; }, 1500);
+            }
+          });
+
+          actions.appendChild(copyBtn);
+          left.appendChild(langSpan);
+          bar.appendChild(left);
+          bar.appendChild(actions);
+
+          const grid = document.createElement("div");
+          grid.className = "code-body-grid";
+
+          const lines = seg.content.split("\n");
+          const gutter = document.createElement("div");
+          gutter.className = "code-lines";
+          gutter.setAttribute("aria-hidden", "true");
+          lines.forEach((_, idx) => {
+            const ln = document.createElement("span");
+            ln.textContent = String(idx + 1);
+            gutter.appendChild(ln);
+          });
+
+          const pre = document.createElement("pre");
+          const code = document.createElement("code");
+          code.innerHTML = preprocessSyntaxHighlight(seg.content, seg.lang);
+          pre.appendChild(code);
+
+          grid.appendChild(gutter);
+          grid.appendChild(pre);
+
+          win.appendChild(bar);
+          win.appendChild(grid);
+          container.appendChild(win);
+        }
+      });
+    }
+
+    function renderSidebar() {
+      const dict = t();
+      convListEl.innerHTML = "";
+      for (const conv of state.conversations) {
+        const item = document.createElement("div");
+        item.className = "conv-item" + (conv.id === state.activeId ? " active" : "");
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "conv-title";
+        titleSpan.textContent = conv.title;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-danger-ghost";
+        delBtn.type = "button";
+        delBtn.title = dict.deleteConvTitle;
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (isGenerating) return;
+          deleteConversation(conv.id);
+        });
+
+        item.addEventListener("click", () => {
+          if (isGenerating) return;
+          state.activeId = conv.id;
+          saveState();
+          renderAll();
+          openSidebar(false);
+        });
+
+        item.appendChild(titleSpan);
+        item.appendChild(delBtn);
+        convListEl.appendChild(item);
+      }
+    }
+
+    function renderMessages(forceScrollBottom = true) {
+      const dict = t();
+      const conv = getActiveConv();
+      convTitleEl.textContent = conv.title;
+      messagesEl.innerHTML = "";
+
+      if (conv.messages.length === 0) {
+        messagesEl.innerHTML = `
+          <div class="empty-state">
+            <h2>${escapeHtml(conv.title)}</h2>
+            <p>${escapeHtml(dict.emptyDescPrefix)}<code>${escapeHtml(state.model)}</code></p>
+          </div>`;
+        updateScrollBottomButton();
+        return;
+      }
+
+      for (const m of conv.messages) {
+        const box = document.createElement("div");
+        box.className = "msg " + m.role;
+
+        const roleBar = document.createElement("div");
+        roleBar.className = "msg-role";
+        roleBar.textContent = m.role === "user" ? dict.userRole : dict.aiRole;
+
+        const bodyDiv = document.createElement("div");
+        bodyDiv.className = "msg-body";
+
+        if (m.role === "user") {
+          renderMessageBody(bodyDiv, m.content, { plainText: true, showCursor: false });
+        } else {
+          renderMessageBody(bodyDiv, m.content, { plainText: false, showCursor: false });
+        }
+
+        box.appendChild(roleBar);
+        box.appendChild(bodyDiv);
+
+        if (Array.isArray(m.attachments) && m.attachments.length > 0) {
+          const attWrap = document.createElement("div");
+          attWrap.className = "msg-attachments";
+          for (const att of m.attachments) {
+            const chip = document.createElement("span");
+            chip.className = "att-chip";
+            chip.textContent = `📎 ${att.name} (${formatBytes(att.size)})`;
+            attWrap.appendChild(chip);
+          }
+          box.appendChild(attWrap);
+        }
+
+        messagesEl.appendChild(box);
+      }
+
+      if (forceScrollBottom) {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+      updateScrollBottomButton();
+    }
+
+    function renderStagedFiles() {
+      const dict = t();
+      stagedFilesEl.innerHTML = "";
+      stagedAttachments.forEach((att, idx) => {
+        const el = document.createElement("div");
+        el.className = "staged-file";
+        const span = document.createElement("span");
+        span.textContent = `${att.name} (${formatBytes(att.size)})`;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "×";
+        rm.title = dict.removeFileTitle;
+        rm.addEventListener("click", () => {
+          stagedAttachments.splice(idx, 1);
+          renderStagedFiles();
+        });
+        el.appendChild(span);
+        el.appendChild(rm);
+        stagedFilesEl.appendChild(el);
+      });
+    }
+
+    function renderAll() {
+      applyLanguageUI();
+      modelInput.value = state.model;
+      apiInput.value = state.apiBase;
+      endpointLabel.textContent = state.apiBase;
+      renderSidebar();
+      renderMessages(true);
+      renderStagedFiles();
+    }
+
+    function deleteConversation(id) {
+      state.conversations = state.conversations.filter(c => c.id !== id);
+      if (state.conversations.length === 0) {
+        const fresh = createConversation();
+        state.conversations.push(fresh);
+        state.activeId = fresh.id;
+      } else if (state.activeId === id) {
+        state.activeId = state.conversations[0].id;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function trimToLimit(text, maxChars) {
+      const dict = t();
+      const raw = String(text || "");
+      if (raw.length <= maxChars) return raw;
+      return raw.slice(0, maxChars) + dict.truncatedNotice(maxChars);
+    }
+
+    function handlePasteLargeText(e) {
+      const pasted = e.clipboardData?.getData("text/plain") || "";
+      if (pasted.length < PASTE_TO_TXT_THRESHOLD) return;
+
+      e.preventDefault();
+      const dict = t();
+      const fileName = `${dict.pastedTxtPrefix}-${pasteCounter++}.txt`;
+      const byteSize = new Blob([pasted], { type: "text/plain;charset=utf-8" }).size;
+
+      if (byteSize > MAX_FILE_BYTES) {
+        alert(dict.fileTooLarge(fileName));
+        return;
+      }
+
+      stagedAttachments.push({
+        name: fileName,
+        size: byteSize,
+        content: pasted
+      });
+      renderStagedFiles();
+
+      if (!promptInput.value.trim()) {
+        promptInput.value = dict.pastedDraftNote(fileName, pasted.length) + "\n";
+      }
+    }
+
+    async function handleFilesSelected(fileList) {
+      const dict = t();
+      for (const file of Array.from(fileList || [])) {
+        if (file.size > MAX_FILE_BYTES) {
+          alert(dict.fileTooLarge(file.name));
+          continue;
+        }
+        try {
+          const text = await file.text();
+          stagedAttachments.push({ name: file.name, size: file.size, content: text });
+        } catch (_) {
+          alert(dict.fileReadError(file.name));
+        }
+      }
+      fileInput.value = "";
+      renderStagedFiles();
+    }
+
+    function buildRequestPayload(conv, userPrompt, attachments, modelName) {
+      const dict = t();
+      const sysPrompt = dict.systemPrompt;
+      const messages = [{ role: "system", content: sysPrompt }];
+
+      const recentHistory = conv.messages.slice(-MAX_HISTORY_MESSAGES);
+      for (const m of recentHistory) {
+        if (!m.content) continue;
+        messages.push({
+          role: m.role,
+          content: trimToLimit(m.content, MAX_SINGLE_MSG_CHARS)
+        });
+      }
+
+      let combinedUserContent = userPrompt;
+      if (attachments.length > 0) {
+        const attBlocks = attachments.map(a => {
+          const safeContent = trimToLimit(a.content, MAX_SINGLE_MSG_CHARS);
+          return `\n\n--- ${a.name} ---\n${safeContent}\n---`;
+        }).join("");
+        combinedUserContent = (userPrompt || dict.attachmentPrompt) + attBlocks;
+      }
+
+      messages.push({
+        role: "user",
+        content: trimToLimit(combinedUserContent, MAX_FINAL_PROMPT_CHARS)
+      });
+
+      const payload = {
+        model: modelName,
+        messages,
+        stream: true,
+        temperature: DEFAULT_TEMPERATURE,
+        top_p: DEFAULT_TOP_P
+      };
+
+      return {
+        payload,
+        displayContent: userPrompt || dict.attachmentFallback
+      };
+    }
+
+    function stopGeneration() {
+      if (currentAbortController) {
+        currentAbortController.abort();
+      }
+    }
+
+    async function sendMessage() {
+      if (isGenerating) return;
+      const dict = t();
+      const text = promptInput.value.trim();
+      if (!text && stagedAttachments.length === 0) {
+        statusText.textContent = dict.emptyInputTip;
+        promptInput.focus();
+        return;
+      }
+
+      setSettingsPopoverOpen(false);
+      const apiBase = (apiInput.value || state.apiBase || DEFAULT_API).trim().replace(/\/+$/, "");
+      const modelName = (modelInput.value || state.model || DEFAULT_MODEL).trim();
+      state.apiBase = apiBase;
+      state.model = modelName;
+
+      const conv = getActiveConv();
+      conv.systemPrompt = dict.systemPrompt;
+      const currentAttachments = [...stagedAttachments];
+      const { payload, displayContent } = buildRequestPayload(conv, text, currentAttachments, modelName);
+
+      if (conv.messages.length === 0 && (conv.title === "新對話" || conv.title === "New Chat")) {
+        conv.title = (text || currentAttachments[0]?.name || dict.defaultConvTitle).slice(0, 24);
+      }
+
+      const userMsgRecord = {
+        role: "user",
+        content: displayContent,
+        attachments: currentAttachments.map(a => ({ name: a.name, size: a.size }))
+      };
+      const aiMsgRecord = {
+        role: "assistant",
+        content: ""
+      };
+
+      conv.messages.push(userMsgRecord, aiMsgRecord);
+      promptInput.value = "";
+      stagedAttachments = [];
+      renderStagedFiles();
+      saveState();
+      renderSidebar();
+      renderMessages(true);
+
+      const aiBodyEl = messagesEl.lastElementChild?.querySelector(".msg-body");
+      if (aiBodyEl) {
+        renderMessageBody(aiBodyEl, "", { plainText: true, showCursor: true });
+      }
+
+      currentAbortController = new AbortController();
+      setGeneratingUI(true);
+      setStatus("statusConnecting");
+
+      try {
+        const res = await fetch(`${apiBase}/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: currentAbortController.signal,
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(dict.httpError(res.status, errText));
+        }
+
+        setStatus("statusGenerating");
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data: ")) continue;
+            const chunkStr = trimmed.slice(6).trim();
+            if (chunkStr === "[DONE]") break;
+            try {
+              const json = JSON.parse(chunkStr);
+              const delta = json.choices?.[0]?.delta?.content || "";
+              aiMsgRecord.content += delta;
+              if (aiBodyEl) {
+                renderMessageBody(aiBodyEl, aiMsgRecord.content, { plainText: false, showCursor: true });
+                updateScrollBottomButton();
+              }
+            } catch (_) {}
+          }
+        }
+
+        if (aiBodyEl) {
+          renderMessageBody(aiBodyEl, aiMsgRecord.content, { plainText: false, showCursor: false });
+          updateScrollBottomButton();
+        }
+        saveState();
+        setStatus("statusDone");
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          aiMsgRecord.content = (aiMsgRecord.content || "") + t().stoppedTag;
+          if (aiBodyEl) {
+            renderMessageBody(aiBodyEl, aiMsgRecord.content, { plainText: false, showCursor: false });
+            updateScrollBottomButton();
+          }
+          saveState();
+          setStatus("statusStopped");
+        } else {
+          aiMsgRecord.content = `[Error] ${err.message}`;
+          if (aiBodyEl) {
+            renderMessageBody(aiBodyEl, aiMsgRecord.content, { plainText: false, showCursor: false });
+            updateScrollBottomButton();
+          }
+          saveState();
+          setStatus("statusError");
+        }
+      } finally {
+        currentAbortController = null;
+        setGeneratingUI(false);
+        promptInput.focus();
+      }
+    }
+
+    messagesEl.addEventListener("scroll", () => {
+      updateScrollBottomButton();
+    });
+
+    scrollBottomBtn.addEventListener("click", () => {
+      scrollToBottomSmooth();
+    });
+
+    promptInput.addEventListener("paste", handlePasteLargeText);
+
+    settingsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSettingsPopoverOpen(!settingsPopover.classList.contains("open"));
+    });
+
+    settingsPopover.addEventListener("click", (e) => {
+      e.stopPropagation();
+    });
+
+    document.addEventListener("click", () => {
+      setSettingsPopoverOpen(false);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        setSettingsPopoverOpen(false);
+      }
+    });
+
+    attachBtn.addEventListener("click", () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      handleFilesSelected(e.target.files);
+    });
+
+    sendBtn.addEventListener("click", () => {
+      sendMessage();
+    });
+
+    stopBtn.addEventListener("click", () => {
+      stopGeneration();
+    });
+
+    wideModeBtn.addEventListener("click", () => {
+      state.wideMode = !state.wideMode;
+      saveState();
+      applyWideModeUI();
+    });
+
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    langSelect.addEventListener("change", () => {
+      const prevDict = t();
+      const nextLang = langSelect.value === "en" ? "en" : "zh-Hant";
+      state.lang = nextLang;
+      const nextDict = t();
+
+      state.conversations.forEach(conv => {
+        if (
+          !conv.systemPrompt ||
+          conv.systemPrompt === prevDict.systemPrompt ||
+          conv.systemPrompt === I18N["zh-Hant"].systemPrompt ||
+          conv.systemPrompt === I18N["en"].systemPrompt
+        ) {
+          conv.systemPrompt = nextDict.systemPrompt;
+        }
+        if (conv.title === "新對話" || conv.title === "New Chat") {
+          conv.title = nextDict.defaultConvTitle;
+        }
+      });
+
+      saveState();
+      renderAll();
+    });
+
+    menuBtn.addEventListener("click", () => {
+      openSidebar(!sidebarEl.classList.contains("open"));
+    });
+
+    sidebarBackdropEl.addEventListener("click", () => {
+      openSidebar(false);
+    });
+
+    newConvBtn.addEventListener("click", () => {
+      if (isGenerating) return;
+      const dict = t();
+      const hasDraft = promptInput.value.trim().length > 0 || stagedAttachments.length > 0;
+      if (hasDraft && !confirm(dict.draftConfirm)) {
+        return;
+      }
+      const conv = createConversation();
+      state.conversations.unshift(conv);
+      state.activeId = conv.id;
+      saveState();
+      renderAll();
+      openSidebar(false);
+      promptInput.focus();
+    });
+
+    renameBtn.addEventListener("click", () => {
+      const dict = t();
+      const conv = getActiveConv();
+      const nextName = prompt(dict.renamePrompt, conv.title);
+      if (nextName && nextName.trim()) {
+        conv.title = nextName.trim();
+        saveState();
+        renderSidebar();
+        renderMessages(false);
+      }
+    });
+
+    copyAllBtn.addEventListener("click", async () => {
+      const dict = t();
+      const conv = getActiveConv();
+      if (!conv.messages.length) {
+        alert(dict.noMessagesToCopy);
+        return;
+      }
+      const plainText = [
+        `${conv.title}`,
+        `${dict.modelLabel}: ${state.model}`,
+        "========================================",
+        ...conv.messages.map(m => {
+          const who = m.role === "user" ? dict.userRole : dict.aiRole;
+          const atts = Array.isArray(m.attachments) && m.attachments.length
+            ? `\n${m.attachments.map(a => a.name).join(", ")}`
+            : "";
+          return `[${who}]${atts}\n${m.content}`;
+        })
+      ].join("\n\n");
+
+      try {
+        await navigator.clipboard.writeText(plainText);
+        copyAllBtn.textContent = dict.copiedAll;
+        setTimeout(() => { copyAllBtn.textContent = t().copyAll; }, 1500);
+      } catch (_) {
+        alert(dict.copyFailed);
+      }
+    });
+
+    clearMsgBtn.addEventListener("click", () => {
+      if (isGenerating) return;
+      const dict = t();
+      const conv = getActiveConv();
+      if (conv.messages.length === 0) return;
+      if (confirm(dict.clearConvConfirm)) {
+        conv.messages = [];
+        saveState();
+        renderMessages(true);
+      }
+    });
+
+    modelInput.addEventListener("change", () => {
+      state.model = modelInput.value.trim() || DEFAULT_MODEL;
+      saveState();
+      renderMessages(false);
+    });
+
+    apiInput.addEventListener("change", () => {
+      state.apiBase = apiInput.value.trim() || DEFAULT_API;
+      endpointLabel.textContent = state.apiBase;
+      saveState();
+    });
+
+    renderAll();
+    setStatus("statusReady");
+  </script>
+</body>
+</html>
