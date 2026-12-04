@@ -3,12 +3,14 @@
 # Chat Workbench — 一頁式 AI 前端聊天頁面
 
 > 📷 **Interface Demo Screenshot**
+>
 > 📷 **介面演示截圖**
-> *<img width="1916" height="919" alt="image" src="https://github.com/user-attachments/assets/124c9e65-a3b2-4e10-a381-a034b9314c19" />*
+>
+> <img width="1916" height="919" alt="image" src="https://github.com/user-attachments/assets/124c9e65-a3b2-4e10-a381-a034b9314c19" />
+
 **Chat Workbench** is a single-file (`index.html`), single-page AI chat frontend. All styles, layout, and streaming logic live inside one HTML file, requiring no build tools or backend servers to deploy. It connects directly to local or LAN OpenAI-compatible inference endpoints.
 
 **Chat Workbench** 是一份單檔（`index.html`）一頁式 AI 前端聊天頁面。整份介面將樣式、版面與串流邏輯集中在同一個 HTML 檔案中，不需要建置工具或後端伺服器即可直接部署使用，可直接連接本機或區域網路的 OpenAI 相容推論端點。
-
 
 ---
 
